@@ -8,5 +8,7 @@ data/
 *.gdb/
 *.gdb
 
+archive/
+
 # Ignore download script until completed
 production_pipeline/0_Rest_service_dwnld.py

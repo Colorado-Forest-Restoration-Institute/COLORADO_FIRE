@@ -7,9 +7,9 @@ reclassifying into three severity classes, and clipping to specific fire perimet
 Workflow:
 ---------
 1. Extract Fire ID from filename (MTBS convention).
-2. Lookup and sanitize Fire Name from MTBS perimeters.
+2. Lookup and normalize Fire Name from MTBS perimeters.
 3. Project raster to NAD83 UTM Zone 13N.
-4. Reclassify into Unburned (1), Low (2), Moderate (3), and High (4) severity.
+4. Reclassify into Unburned/Low (1), Moderate (2), and High (3) severity.
 5. Clip both raw and classified rasters to the fire's boundary.
 6. Organize output into structured subdirectories.
 
@@ -17,14 +17,6 @@ Input Requirements:
 -------------------
 - Raster Naming: Must start with 21-character MTBS ID (e.g., 'CO4020910894720090807_dnbr.tif').
 - Perimeters: A GDB feature class with 'Fire_ID' (matches raster prefix) and 'Fire_Name'.
-
-Severity Thresholds (Low_Max, Mod_Max):
----------------------------------------
-[Class 1: Unburned <= Limit1] | [Class 2: Low <= Limit1] | [Class 3: Mod <= Limit2] | [Class 4: High > Limit2]
-
-- dNBR:          23, 96, 150    |  - dNBR Offset:   16, 89, 144
-- RBR:           20, 83, 131    |  - RBR Offset:    14, 78, 126
-- RdNBR:         65, 262, 410   |  - RdNBR Offset:  48, 256, 394
 
 Outputs:
 --------
@@ -39,7 +31,7 @@ import re
 import shutil
 from arcpy.sa import *
 from datetime import date
-from PATHS import SEVERITY_DIR, PERIMETERS, BOX_DIR
+from PATHS import DATA_SEVERITY, PERIMETERS, BOX_DIR
 
 arcpy.env.overwriteOutput = True
 arcpy.env.qualifiedFieldNames = False
@@ -142,10 +134,10 @@ def process_fire(raster_name, sev_type, perimeter_lyr, classification_dir):
 
         # 4. Define outpaths
         folders = {
-            "unclass_ext": os.path.join(SEVERITY_DIR, "Unclassified", sev_type),
-            "unclass_clip": os.path.join(SEVERITY_DIR, "Unclassified_Perimeter", sev_type),
-            "class_ext": os.path.join(SEVERITY_DIR, "Classified", sev_type),
-            "class_clip": os.path.join(SEVERITY_DIR, "Classified_Perimeter", sev_type)
+            "unclass_ext": os.path.join(classification_dir, "Unclassified", sev_type),
+            "unclass_clip": os.path.join(classification_dir, "Unclassified_Perimeter", sev_type),
+            "class_ext": os.path.join(classification_dir, "Classified", sev_type),
+            "class_clip": os.path.join(classification_dir, "Classified_Perimeter", sev_type)
         }
 
         for folder_path in folders.values():
@@ -194,16 +186,17 @@ for sev in SEV_LOOKUP.keys():
     print(f"--- Starting Severity Group: {sev} ---")
 
     # Set current workspace to the unclassified data folder
-    data_dir = os.path.join(SEVERITY_DIR, "raw_data")
+    data_dir = os.path.join(DATA_SEVERITY, "raw_data")
+    print(data_dir)
     arcpy.env.workspace = data_dir
 
     gee_suffix = GEE_SUFFIX_MAP.get(sev)
-    sev_rasters = arcpy.ListRasters(f"*_{gee_suffix}", "TIF")
+    sev_rasters = arcpy.ListRasters(f"*{gee_suffix}.tif")
     print(f"Found {len(sev_rasters) if sev_rasters else 0} rasters matching '*_{gee_suffix}.tif'")
 
     if sev_rasters:
         for raster in sev_rasters:
-            result = process_fire(raster, sev, fire_perim_lyr, SEVERITY_DIR)
+            result = process_fire(raster, sev, fire_perim_lyr, DATA_SEVERITY)
 
             if result:
                 failed_rasters.append({
@@ -223,7 +216,7 @@ if failed_rasters:
         print(f"- {item['Raster']} ({item['Type']}): {item['Reason']}")
 
     file_date = date.today().strftime("%Y%m%d")
-    log_file = os.path.join(SEVERITY_DIR, f"processing_errors_{file_date}.txt")
+    log_file = os.path.join(DATA_SEVERITY, f"processing_errors_{file_date}.txt")
 
     with open(log_file, 'w') as f:
         f.write("Raster_Name, Severity_Type, Error_Reason\n")
@@ -234,22 +227,34 @@ else:
     print("All rasters processed successfully!")
 
 # --- AUTOMATED BOX DEPLOYMENT SYSTEM ---
-print("\n" + "="*50)
+print("\n" + "=" * 50)
 print("STARTING DEPLOYMENT TO SHAREABLE BOX FOLDER")
-print("="*50)
+print("=" * 50)
 
 try:
     box_deployment_target = os.path.join(BOX_DIR, 'Fire_Severity_Data', '1_Colorado_Severity_Data')
     print(f"Syncing clean local outputs to Box...")
-    print(f"Source: {SEVERITY_DIR}")
+    print(f"Source: {DATA_SEVERITY}")
     print(f"Destination: {box_deployment_target}")
 
-    shutil.copytree(SEVERITY_DIR, box_deployment_target, dirs_exist_ok=True)
+    # Loop through files manually to bypass Box's virtual drive limitations
+    for root, dirs, files in os.walk(DATA_SEVERITY):
+        # Calculate the corresponding destination directory on Box
+        relative_path = os.path.relpath(root, DATA_SEVERITY)
+        dest_dir = os.path.normpath(os.path.join(box_deployment_target, relative_path))
+
+        # Explicitly make the directory on Box if it doesn't exist
+        os.makedirs(dest_dir, exist_ok=True)
+
+        for file in files:
+            src_file = os.path.join(root, file)
+            dest_file = os.path.join(dest_dir, file)
+
+            # Copy file with metadata
+            shutil.copy2(src_file, dest_file)
 
     print("\n[SUCCESS] All structured severity maps successfully deployed to Box!")
     print("Your coworkers can now access the latest outputs.")
 
-except ImportError:
-    print("[ERROR] Could not import paths. Make sure PATHS.py is in the same directory.")
 except Exception as e:
     print(f"[WARNING] Local run completed, but automated Box sync failed: {str(e)}")
