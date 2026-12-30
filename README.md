@@ -19,16 +19,6 @@ The workflow supports both **regular updates** (e.g., new data releases) and **q
    - Standardizes names, labels, and units.  
    - Cleans fields, calculates acres, and writes to the final geodatabase.
 
-Post Google Earch Engine processing (Parks et al. 2018)
-
-3. **Classify Severity (`4_severity_organize.py`)**  
-   - Extract Fire ID from filename (MTBS convention).
-   - Lookup and sanitize Fire Name from MTBS perimeters.
-   - Project raster to NAD83 UTM Zone 13N.
-   - Reclassify into Unburned (1), Low (2), Moderate (3), and High (4) severity.
-   - Clip both raw and classified rasters to the fire's boundary.
-   - Organize output into structured subdirectories.   
-
 ---
 
 ## Project Structure
