@@ -27,10 +27,11 @@ The workflow supports both **regular updates** (e.g., new data releases) and **q
 Fire_Perimeters/
 │
 ├── SCRIPTS/ 
-│	├── 1_data_attribute_mapping.py
-│	├── 2_tag_duplicates.py
-│	├── 3_finalize_perimeters.py
-│	├── 4_severity_organize.py
+│	├── s0_sync_raw_cache.py
+│	├── s1_data_attribute_mapping.py
+│	├── s2_tag_duplicates.py
+│	├── s3_finalize_perimeters.py
+│	├── s4_enrich_dates_from_incidents.py
 ├── README.md   
 ├── data/     ← working geodatabase folder
 │	├── dwnld_perimeters.gdb
