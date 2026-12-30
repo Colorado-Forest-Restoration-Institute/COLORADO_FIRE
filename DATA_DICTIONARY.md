@@ -42,7 +42,8 @@
 
 ## 3. Column Definitions: `fire_weather_summary.csv`
 
-* **Source Asset:** `IDAHO_EPSCOR/GRIDMET` (~4 km daily grid), reduced via area-weighted perimeter mean (`ee.Reducer.mean()`).
+* **Source Daily Weather Asset:** `IDAHO_EPSCOR/GRIDMET` (~4 km *daily* grid), reduced via area-weighted perimeter mean (`ee.Reducer.mean()`).
+* **Source Monthly Climate Asset:** `IDAHO_EPSCOR/TERRACLIMATE` (~4 km *monthly* grid), reduced via area-weighted perimeter mean (`ee.Reducer.mean()`).
 *  **Missing Data Sentinel:** -9999 if no gridMET image exists in the requested window.
 
 | Column |	Type |	Units |	Description |
@@ -67,8 +68,7 @@
 | `fm1000_2d_max` | float | % | Max 1000-hr fuel moisture over fixed 2-day window |
 | `fm1000_dur_mean` | float | % | Mean 1000-hr fuel moisture over fire duration |
 | `fm1000_dur_max` | float | % | Max 1000-hr fuel moisture over fire duration |
-| `def_day0_mean` | float | mm | Mean climate water deficit (derived using a one-dimensional soil water balance model) on `Day 0` |
-| `def_2d_mean` | float | mm | Mean climate water deficit (derived using a one-dimensional soil water balance model) over fixed 2-day window |
-| `def_2d_max` | float | mm | Max climate water deficit (derived using a one-dimensional soil water balance model) over fixed 2-day window |
-| `def_dur_mean` | float | mm | Mean climate water deficit (derived using a one-dimensional soil water balance model) over fire duration |
-| `def_dur_max` | float | mm | Max climate water deficit (derived using a one-dimensional soil water balance model) over fire duration |
+| `tc_def_month_mm` | float | mm | Mean Monthly climate water deficit (derived using a one-dimensional soil water balance model) for month of `Start` |
+
+Note: In IDAHO_EPSCOR/TERRACLIMATE, `def` is stored with a scale factor of 0.1 (units: mm). 
+      Multiplied by 0.1 in Python to convert to actual millimeters of climatic water deficit.
