@@ -1,14 +1,42 @@
-# Ignore heavy R data inputs/outputs if they are copied locally
+# --- PyCharm / IDE ---
+.idea/
+*.iml
+
+# --- Python cache & compiled files ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# --- Local environments ---
+.env
+venv/
+.venv/
+
+# --- Project archive ---
+archive/
+
+# --- Heavy R / GIS data inputs & outputs ---
 threshold_calibration/OUTPUT/
 *.raster
 *.tif
+*.tiff
 
-# Ignore all local data files, shapefiles, and temporary outputs
+# --- Local data files, shapefiles, and geodatabases ---
 data/
 *.gdb/
 *.gdb
+*.gpkg
+*.shp
+*.shx
+*.dbf
+*.prj
+*.cpg
+*.sbn
+*.sbx
+*.lock
 
-archive/
-
-# Ignore download script until completed
-production_pipeline/0_Rest_service_dwnld.py
+# --- OS clutter ---
+Thumbs.db
+.DS_Store
